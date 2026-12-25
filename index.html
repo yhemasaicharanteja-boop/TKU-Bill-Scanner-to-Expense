@@ -2,653 +2,956 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TKUBill - Smart Expense Scanner</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- OCR Library -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<title>TKUBill | Smart Expense Tracker</title>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
-    body {
-      font-family: Arial, sans-serif;
-      background: #eef2ff;
-      margin: 0;
-      padding: 20px;
-      color: #1e293b;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    header {
-      background: #172554;
-      color: white;
-      padding: 25px;
-      text-align: center;
-      border-radius: 15px;
-      margin-bottom: 20px;
-    }
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #1e293b;
+}
 
-    .container {
-      max-width: 950px;
-      margin: auto;
-    }
+.container {
+  max-width: 1000px;
+  margin: auto;
+}
 
-    .card {
-      background: white;
-      padding: 22px;
-      border-radius: 14px;
-      margin-bottom: 20px;
-      box-shadow: 0 3px 12px #00000010;
-    }
+header {
+  background: linear-gradient(135deg,#172554,#2563eb);
+  color: white;
+  padding: 30px 15px;
+  text-align: center;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
 
-    h2 {
-      color: #1d4ed8;
-    }
+header h1 {
+  font-size: 35px;
+  margin: 5px;
+}
 
-    input, button {
-      font-size: 15px;
-      padding: 12px;
-      border-radius: 8px;
-    }
+.card {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 12px #00000010;
+}
 
-    input[type="file"] {
-      width: 100%;
-      background: #f8fafc;
-      border: 1px dashed #94a3b8;
-    }
+h2 {
+  color: #1d4ed8;
+}
 
-    input[type="text"],
-    input[type="date"],
-    input[type="number"] {
-      width: 100%;
-      border: 1px solid #cbd5e1;
-      margin: 5px 0 12px;
-    }
+input, button, textarea {
+  font: inherit;
+}
 
-    button {
-      border: none;
-      background: #2563eb;
-      color: white;
-      cursor: pointer;
-      margin: 5px 3px;
-    }
+input[type="file"] {
+  width: 100%;
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px dashed #64748b;
+  border-radius: 8px;
+}
 
-    button:hover {
-      background: #1d4ed8;
-    }
+input[type="text"],
+input[type="date"],
+input[type="number"] {
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
 
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
+button {
+  padding: 12px 18px;
+  margin: 5px 3px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  background: #2563eb;
+  cursor: pointer;
+}
 
-    .green {
-      background: #15803d;
-    }
+button:hover {
+  opacity: .85;
+}
 
-    .red {
-      background: #dc2626;
-    }
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
 
-    #preview {
-      max-width: 100%;
-      max-height: 300px;
-      display: none;
-      margin: 15px auto;
-      border-radius: 10px;
-    }
+.green {
+  background: #15803d;
+}
 
-    #status {
-      margin-top: 15px;
-      font-weight: bold;
-      color: #2563eb;
-    }
+.red {
+  background: #dc2626;
+}
 
-    progress {
-      width: 100%;
-      height: 15px;
-    }
+.gray {
+  background: #475569;
+}
 
-    .summary {
-      background: #dbeafe;
-      padding: 20px;
-      border-radius: 12px;
-      text-align: center;
-    }
+#preview {
+  display: none;
+  max-width: 100%;
+  max-height: 350px;
+  margin: 15px auto;
+  border-radius: 10px;
+}
 
-    .amount {
-      font-size: 30px;
-      font-weight: bold;
-      color: #1d4ed8;
-    }
+#status {
+  margin: 15px 0;
+  font-weight: bold;
+}
 
-    .table-wrap {
-      overflow-x: auto;
-    }
+progress {
+  width: 100%;
+  height: 15px;
+}
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 450px;
-    }
+textarea {
+  width: 100%;
+  min-height: 130px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
 
-    th, td {
-      padding: 12px;
-      border-bottom: 1px solid #e2e8f0;
-      text-align: left;
-    }
+.summary {
+  background: #dbeafe;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
 
-    th {
-      background: #eff6ff;
-    }
+.amount {
+  color: #1d4ed8;
+  font-size: 32px;
+  font-weight: bold;
+}
 
-    .small {
-      color: #64748b;
-      font-size: 13px;
-    }
+.table-wrap {
+  overflow-x: auto;
+}
 
-    textarea {
-      width: 100%;
-      min-height: 100px;
-      padding: 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-    }
-  </style>
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 500px;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+th {
+  background: #eff6ff;
+}
+
+.small {
+  color: #64748b;
+  font-size: 13px;
+}
+
+#debug {
+  background: #f1f5f9;
+  padding: 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #64748b;
+}
+
+</style>
 </head>
 
 <body>
 
 <div class="container">
 
-  <header>
-    <h1>🧾 TKUBill</h1>
-    <h3>Smart Bill Scanner & Expense Tracker</h3>
-    <p>Scan bills. Track expenses. Save money.</p>
-  </header>
+<header>
+  <h1>🧾 TKUBill</h1>
+  <h3>Smart Bill Scanner & Expense Tracker</h3>
+  <p>Scan bills. Track expenses. Manage money.</p>
+</header>
 
-  <!-- BILL SCANNER -->
-  <section class="card">
-    <h2>📷 Upload Your Bill</h2>
+<!-- BILL UPLOAD -->
 
-    <input
-      type="file"
-      id="billInput"
-      accept="image/*"
-    >
+<section class="card">
 
-    <img id="preview" alt="Bill preview">
+<h2>📷 Upload Your Bill</h2>
 
-    <br>
+<input
+  type="file"
+  id="billInput"
+  accept="image/*"
+>
 
-    <button id="scanButton" onclick="scanBill()">
-      🔍 Scan Bill
-    </button>
+<img id="preview" alt="Bill preview">
 
-    <div id="status">Choose a bill image to begin.</div>
-    <progress id="progress" value="0" max="100"></progress>
+<div id="status">Choose a bill image to begin.</div>
 
-    <p class="small">
-      OCR reads the text in your uploaded bill.
-      For best results, upload one clear bill at a time.
-    </p>
-  </section>
+<progress id="progress" value="0" max="100"></progress>
 
-  <!-- EXTRACTED INFORMATION -->
-  <section class="card">
-    <h2>📋 Extracted Bill Details</h2>
+<br><br>
 
-    <label>Shop Name</label>
-    <input type="text" id="shop" placeholder="Shop name">
+<button id="scanButton" onclick="scanBill()">
+  🔍 Scan Bill
+</button>
 
-    <label>Bill Date</label>
-    <input type="date" id="date">
+<p class="small">
+Upload one clear bill image at a time for better OCR results.
+</p>
 
-    <label>Total Amount (₹)</label>
-    <input type="number" id="amount" placeholder="Enter total amount" min="0" step="0.01">
+</section>
 
-    <button class="green" onclick="addExpense()">
-      ➕ Add to Expense Sheet
-    </button>
+<!-- EXTRACTED DETAILS -->
 
-    <h3>Recognized Text</h3>
-    <textarea id="ocrText" placeholder="Scanned bill text will appear here..."></textarea>
-  </section>
+<section class="card">
 
-  <!-- EXPENSE SUMMARY -->
-  <section class="card">
-    <h2>📊 Expense Summary</h2>
+<h2>📋 Extracted Bill Details</h2>
 
-    <div class="summary">
-      <p>Total Expenses</p>
-      <div class="amount" id="total">₹0.00</div>
-      <p id="count">0 bills recorded</p>
-    </div>
-  </section>
+<label>Shop Name</label>
+<input id="shop" type="text" placeholder="Shop name">
 
-  <!-- EXPENSE SHEET -->
-  <section class="card">
-    <h2>📑 My Expense Sheet</h2>
+<label>Bill Date</label>
+<input id="date" type="date">
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Shop</th>
-            <th>Amount</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+<label>Total Amount (₹)</label>
+<input
+  id="amount"
+  type="number"
+  min="0"
+  step="0.01"
+  placeholder="Total amount"
+>
 
-        <tbody id="expenseRows">
-        </tbody>
-      </table>
-    </div>
+<button class="green" onclick="addExpense()">
+  ➕ Add to Expense Sheet
+</button>
 
-    <p id="emptyMessage">No expenses added yet. Scan your first bill!</p>
+<h3>Recognized Bill Text</h3>
 
-    <button class="green" onclick="exportCSV()">
-      ⬇ Download Excel-compatible CSV
-    </button>
+<textarea
+  id="ocrText"
+  placeholder="OCR text will appear here..."
+></textarea>
 
-    <button class="red" onclick="clearExpenses()">
-      🗑 Clear All Expenses
-    </button>
-  </section>
+</section>
 
-  <footer style="text-align:center;padding:20px;color:#64748b">
-    TKUBill © 2026 | Smart Expense Tracker
-  </footer>
+<!-- EXPENSE SUMMARY -->
+
+<section class="card">
+
+<h2>📊 Expense Summary</h2>
+
+<div class="summary">
+
+<p>Total Expenses</p>
+
+<div class="amount" id="total">
+₹0.00
+</div>
+
+<p id="count">0 bills recorded</p>
+
+</div>
+
+</section>
+
+<!-- EXPENSE TABLE -->
+
+<section class="card">
+
+<h2>📑 Expense Sheet</h2>
+
+<div class="table-wrap">
+
+<table>
+
+<thead>
+<tr>
+  <th>Date</th>
+  <th>Shop</th>
+  <th>Amount</th>
+  <th>Action</th>
+</tr>
+</thead>
+
+<tbody id="expenseRows"></tbody>
+
+</table>
+
+</div>
+
+<p id="emptyMessage">
+No expenses added yet.
+</p>
+
+<button class="green" onclick="exportCSV()">
+⬇ Export CSV
+</button>
+
+<button class="red" onclick="clearExpenses()">
+🗑 Clear All
+</button>
+
+</section>
+
+<!-- DEBUG SECTION -->
+
+<section class="card">
+
+<h2>🛠 OCR Debug Information</h2>
+
+<p class="small">
+Check which amount the program detected and the bill line used.
+</p>
+
+<div id="debug">
+No bill scanned yet.
+</div>
+
+</section>
+
+<footer>
+TKUBill © 2026 | Smart Expense Tracker
+</footer>
 
 </div>
 
 <script>
 
-  let expenses = [];
+// ===================================
+// 1. LOAD SAVED EXPENSES
+// ===================================
 
-  // Load saved expenses
-  try {
-    expenses = JSON.parse(
-      localStorage.getItem("tkubillExpenses") || "[]"
-    );
+let expenses = [];
 
-    if (!Array.isArray(expenses)) expenses = [];
-  } catch {
-    expenses = [];
+try {
+  expenses = JSON.parse(
+    localStorage.getItem("tkubillExpenses") || "[]"
+  );
+
+  if (!Array.isArray(expenses)) expenses = [];
+
+} catch (error) {
+  expenses = [];
+}
+
+
+// ===================================
+// 2. UPLOAD BILL IMAGE
+// ===================================
+
+const billInput = document.getElementById("billInput");
+
+billInput.addEventListener("change", function() {
+
+  const file = this.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Please upload an image.");
+    this.value = "";
+    return;
   }
 
-  const billInput = document.getElementById("billInput");
   const preview = document.getElementById("preview");
 
-  // Show uploaded image
-  billInput.addEventListener("change", function() {
-
-    const file = this.files[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      alert("Please select an image file.");
-      this.value = "";
-      return;
-    }
-
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = "block";
-
-    document.getElementById("status").textContent =
-      "Bill uploaded! Click Scan Bill.";
-
-    document.getElementById("ocrText").value = "";
-  });
-
-
-  // OCR BILL SCANNING
-  async function scanBill() {
-
-    const file = billInput.files[0];
-
-    if (!file) {
-      alert("Please upload a bill first!");
-      return;
-    }
-
-    const button = document.getElementById("scanButton");
-    const status = document.getElementById("status");
-    const progress = document.getElementById("progress");
-
-    button.disabled = true;
-    status.textContent = "Starting OCR scanner...";
-
-    progress.value = 0;
-
-    try {
-
-      const result = await Tesseract.recognize(
-        file,
-        "eng",
-        {
-          logger: function(message) {
-
-            if (message.status === "recognizing text") {
-
-              const percent = Math.round(
-                message.progress * 100
-              );
-
-              progress.value = percent;
-
-              status.textContent =
-                "Reading bill... " + percent + "%";
-            }
-          }
-        }
-      );
-
-      const text = result.data.text;
-
-      document.getElementById("ocrText").value = text;
-
-      // Extract shop name
-      const lines = text.split("\n")
-        .map(line => line.trim())
-        .filter(line => line.length > 2);
-
-      let shopName = lines.find(line =>
-        /reliance|amazon|tangedco|domino|jio|bsnl/i.test(line)
-      );
-
-      if (!shopName) {
-        shopName = lines.find(line =>
-          /[a-zA-Z]{3,}/.test(line) &&
-          !/invoice|receipt|bill|date|total|address/i.test(line)
-        );
-      }
-
-      document.getElementById("shop").value =
-        shopName || "";
-
-      // Extract date
-      const dateMatch = text.match(
-        /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/
-      );
-
-      if (dateMatch) {
-
-        const day = dateMatch[1].padStart(2, "0");
-        const month = dateMatch[2].padStart(2, "0");
-        const year = dateMatch[3];
-
-        document.getElementById("date").value =
-          `${year}-${month}-${day}`;
-      }
-
-      // Find likely total amount
-      const amount = extractTotal(text);
-
-      document.getElementById("amount").value =
-        amount !== null ? amount : "";
-
-      status.textContent =
-        "✅ Scanning completed! Check the extracted details.";
-
-      if (amount === null) {
-        alert(
-          "Bill text was read, but the total amount was not detected. Please enter it manually."
-        );
-      }
-
-    } catch (error) {
-
-      console.error(error);
-
-      status.textContent =
-        "Scanning failed. Check your internet connection and try again.";
-
-      alert("OCR failed. Please try another clear bill image.");
-
-    } finally {
-
-      button.disabled = false;
-
-    }
+  if (preview.dataset.objectUrl) {
+    URL.revokeObjectURL(preview.dataset.objectUrl);
   }
 
+  const imageURL = URL.createObjectURL(file);
 
-  // Extract likely grand total
-  function extractTotal(text) {
+  preview.src = imageURL;
+  preview.dataset.objectUrl = imageURL;
+  preview.style.display = "block";
 
-    const lines = text.split("\n");
+  document.getElementById("status").textContent =
+    "Bill uploaded successfully. Click Scan Bill.";
 
-    const patterns = [
-      /total\s+amount\s+due/i,
-      /grand\s+total/i,
-      /\btotal\b/i,
-      /amount\s+payable/i
-    ];
+  document.getElementById("ocrText").value = "";
+  document.getElementById("debug").textContent =
+    "Waiting for scanning...";
 
-    for (const pattern of patterns) {
+});
 
-      for (let i = lines.length - 1; i >= 0; i--) {
 
-        if (pattern.test(lines[i])) {
+// ===================================
+// 3. SCAN BILL USING OCR
+// ===================================
 
-          const matches = lines[i].match(
-            /(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d{1,2})?)/ig
-          );
+async function scanBill() {
 
-          if (matches && matches.length) {
+  const file = billInput.files[0];
 
-            const value = parseFloat(
-              matches[matches.length - 1]
-                .replace(/[^\d.]/g, "")
+  if (!file) {
+    alert("Please upload a bill first.");
+    return;
+  }
+
+  if (!window.Tesseract) {
+    alert("OCR library could not load. Check your internet connection.");
+    return;
+  }
+
+  const button = document.getElementById("scanButton");
+
+  const status = document.getElementById("status");
+
+  const progress = document.getElementById("progress");
+
+  button.disabled = true;
+
+  status.textContent = "Starting OCR scanner...";
+
+  progress.value = 0;
+
+  try {
+
+    const result = await Tesseract.recognize(
+      file,
+      "eng",
+      {
+        logger: function(message) {
+
+          if (message.status === "recognizing text") {
+
+            const percent = Math.round(
+              message.progress * 100
             );
 
-            if (Number.isFinite(value)) return value;
+            progress.value = percent;
+
+            status.textContent =
+              "Reading bill: " + percent + "%";
+
           }
 
-          // Sometimes the amount is on the next line
-          if (i + 1 < lines.length) {
-
-            const next = lines[i + 1].match(
-              /(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d{1,2})?)/i
-            );
-
-            if (next) {
-
-              const value = parseFloat(
-                next[1].replace(/,/g, "")
-              );
-
-              if (Number.isFinite(value)) return value;
-            }
-          }
         }
       }
-    }
-
-    return null;
-  }
-
-
-  // Add expense to sheet
-  function addExpense() {
-
-    const shop = document.getElementById("shop").value.trim();
-    const date = document.getElementById("date").value;
-    const amount = Number(document.getElementById("amount").value);
-
-    if (!shop || !date || document.getElementById("amount").value === "" ||
-        !Number.isFinite(amount) || amount < 0) {
-
-      alert("Please enter a valid shop name, date and amount.");
-      return;
-    }
-
-    expenses.push({
-      id: Date.now() + Math.random(),
-      shop: shop,
-      date: date,
-      amount: amount
-    });
-
-    saveExpenses();
-    renderExpenses();
-
-    alert("Expense successfully added!");
-
-    document.getElementById("shop").value = "";
-    document.getElementById("date").value = "";
-    document.getElementById("amount").value = "";
-    document.getElementById("ocrText").value = "";
-    document.getElementById("billInput").value = "";
-    document.getElementById("preview").style.display = "none";
-    document.getElementById("status").textContent =
-      "Ready for the next bill.";
-    document.getElementById("progress").value = 0;
-  }
-
-
-  // Save in browser storage
-  function saveExpenses() {
-
-    try {
-      localStorage.setItem(
-        "tkubillExpenses",
-        JSON.stringify(expenses)
-      );
-    } catch (error) {
-      alert("Could not save expenses in this browser.");
-    }
-  }
-
-
-  // Display expense sheet
-  function renderExpenses() {
-
-    const rows = document.getElementById("expenseRows");
-
-    rows.innerHTML = "";
-
-    let total = 0;
-
-    expenses.forEach(expense => {
-
-      total += Number(expense.amount);
-
-      const row = document.createElement("tr");
-
-      const dateCell = document.createElement("td");
-      dateCell.textContent = expense.date;
-
-      const shopCell = document.createElement("td");
-      shopCell.textContent = expense.shop;
-
-      const amountCell = document.createElement("td");
-      amountCell.textContent =
-        "₹" + Number(expense.amount).toFixed(2);
-
-      const actionCell = document.createElement("td");
-
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "red";
-      deleteButton.textContent = "Delete";
-
-      deleteButton.onclick = () => deleteExpense(expense.id);
-
-      actionCell.appendChild(deleteButton);
-
-      row.append(dateCell, shopCell, amountCell, actionCell);
-
-      rows.appendChild(row);
-
-    });
-
-    document.getElementById("total").textContent =
-      "₹" + total.toFixed(2);
-
-    document.getElementById("count").textContent =
-      expenses.length + " bills recorded";
-
-    document.getElementById("emptyMessage").style.display =
-      expenses.length ? "none" : "block";
-  }
-
-
-  // Delete one expense
-  function deleteExpense(id) {
-
-    if (!confirm("Delete this expense?")) return;
-
-    expenses = expenses.filter(item => item.id !== id);
-
-    saveExpenses();
-    renderExpenses();
-  }
-
-
-  // Delete all expenses
-  function clearExpenses() {
-
-    if (!expenses.length) return;
-
-    if (!confirm("Delete all expenses?")) return;
-
-    expenses = [];
-
-    saveExpenses();
-    renderExpenses();
-  }
-
-
-  // Export CSV
-  function exportCSV() {
-
-    if (!expenses.length) {
-      alert("No expenses to export!");
-      return;
-    }
-
-    function escapeCSV(value) {
-      return '"' + String(value).replace(/"/g, '""') + '"';
-    }
-
-    let csv = "Date,Shop Name,Amount (INR)\n";
-
-    expenses.forEach(item => {
-
-      csv += [
-        escapeCSV(item.date),
-        escapeCSV(item.shop),
-        escapeCSV(Number(item.amount).toFixed(2))
-      ].join(",") + "\n";
-
-    });
-
-    const blob = new Blob(
-      ["\uFEFF" + csv],
-      { type: "text/csv;charset=utf-8;" }
     );
 
-    const url = URL.createObjectURL(blob);
+    const text = result.data.text;
 
-    const link = document.createElement("a");
+    document.getElementById("ocrText").value = text;
 
-    link.href = url;
-    link.download = "TKUBill-Expense-Sheet.csv";
+    console.log("FULL OCR TEXT:", text);
 
-    link.click();
+    // SHOP DETECTION
 
-    URL.revokeObjectURL(url);
+    const shop = detectShop(text);
+
+    document.getElementById("shop").value = shop;
+
+    // DATE DETECTION
+
+    const date = detectDate(text);
+
+    document.getElementById("date").value = date;
+
+    // TOTAL AMOUNT DETECTION
+
+    const resultAmount = extractTotal(text);
+
+    document.getElementById("amount").value =
+      resultAmount.amount !== null
+        ? resultAmount.amount
+        : "";
+
+    // DEBUG INFORMATION
+
+    document.getElementById("debug").textContent =
+      "Detected amount: " +
+      (resultAmount.amount === null
+        ? "Not found"
+        : "₹" + resultAmount.amount) +
+      "\nMatched line: " +
+      (resultAmount.source || "No matching total line") +
+      "\n\nFULL OCR TEXT:\n" + text;
+
+    console.log("DETECTED AMOUNT:", resultAmount.amount);
+    console.log("MATCHED LINE:", resultAmount.source);
+
+    if (resultAmount.amount === null) {
+
+      status.textContent =
+        "Text read, but total was not found. Enter it manually.";
+
+    } else {
+
+      status.textContent =
+        "✅ Bill scanned! Verify the amount before saving.";
+
+    }
+
+  } catch (error) {
+
+    console.error("OCR ERROR:", error);
+
+    status.textContent = "OCR scanning failed.";
+
+    alert("Could not scan bill. Please try another image.");
+
+  } finally {
+
+    button.disabled = false;
+
   }
 
+}
 
-  // Display previously saved expenses
+
+// ===================================
+// 4. DETECT SHOP NAME
+// ===================================
+
+function detectShop(text) {
+
+  const knownShops = [
+    /reliance\s*smart/i,
+    /amazon(?:\.in)?/i,
+    /tangedco/i,
+    /domino'?s/i,
+    /\bjio\b/i,
+    /\bbsnl\b/i
+  ];
+
+  const lines = text.split(/\r?\n/);
+
+  for (const pattern of knownShops) {
+
+    const match = lines.find(line => pattern.test(line));
+
+    if (match) return match.trim();
+
+  }
+
+  return lines.find(line =>
+    /[a-zA-Z]{3,}/.test(line) &&
+    !/invoice|receipt|bill|date|total/i.test(line)
+  )?.trim() || "";
+
+}
+
+
+// ===================================
+// 5. DETECT DATE
+// ===================================
+
+function detectDate(text) {
+
+  const match = text.match(
+    /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/
+  );
+
+  if (!match) return "";
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) return "";
+
+  return (
+    year + "-" +
+    String(month).padStart(2, "0") + "-" +
+    String(day).padStart(2, "0")
+  );
+
+}
+
+
+// ===================================
+// 6. IMPROVED TOTAL AMOUNT DETECTION
+// ===================================
+
+function extractTotal(text) {
+
+  const lines = text
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  // These labels have priority.
+  const priorityPatterns = [
+    /grand\s*total/i,
+    /total\s*amount\s*due/i,
+    /amount\s*payable/i,
+    /net\s*amount/i,
+    /^\s*total\s*[:\-]?\s*/i
+  ];
+
+  // Ignore misleading total labels.
+  function isExcluded(line) {
+
+    return (
+      /total\s*items/i.test(line) ||
+      /sub\s*total/i.test(line) ||
+      /upi\s*paid/i.test(line) ||
+      /taxable\s*total/i.test(line) ||
+      /total\s*qty/i.test(line)
+    );
+
+  }
+
+  // Extract numbers from one line.
+  function getAmounts(line) {
+
+    const currencyRegex =
+      /(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/gi;
+
+    const matches = [...line.matchAll(currencyRegex)];
+
+    if (matches.length) {
+
+      return matches.map(match =>
+        Number(match[1].replace(/,/g, ""))
+      ).filter(Number.isFinite);
+
+    }
+
+    // If no currency symbol, allow decimal amounts.
+    const decimalMatches = [
+      ...line.matchAll(/\b\d[\d,]*\.\d{1,2}\b/g)
+    ];
+
+    return decimalMatches.map(match =>
+      Number(match[0].replace(/,/g, ""))
+    ).filter(Number.isFinite);
+
+  }
+
+  // Search the total labels first.
+  for (const pattern of priorityPatterns) {
+
+    for (let i = lines.length - 1; i >= 0; i--) {
+
+      if (isExcluded(lines[i])) continue;
+
+      if (pattern.test(lines[i])) {
+
+        // First inspect the matching line.
+        const amounts = getAmounts(lines[i]);
+
+        if (amounts.length) {
+
+          return {
+            amount: amounts[amounts.length - 1],
+            source: lines[i]
+          };
+
+        }
+
+        // If amount is on the next line, inspect it.
+        for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
+
+          if (isExcluded(lines[j])) break;
+
+          const nextAmounts = getAmounts(lines[j]);
+
+          if (nextAmounts.length) {
+
+            return {
+              amount: nextAmounts[nextAmounts.length - 1],
+              source: lines[i] + " | " + lines[j]
+            };
+
+          }
+
+        }
+
+      }
+
+    }
+
+  }
+
+  // No clear total found.
+  // Do not guess from unrelated item prices.
+  return {
+    amount: null,
+    source: "No reliable total label detected"
+  };
+
+}
+
+
+// ===================================
+// 7. ADD EXPENSE
+// ===================================
+
+function addExpense() {
+
+  const shop = document.getElementById("shop").value.trim();
+
+  const date = document.getElementById("date").value;
+
+  const amountInput = document.getElementById("amount").value;
+
+  const amount = Number(amountInput);
+
+  if (
+    !shop ||
+    !date ||
+    amountInput === "" ||
+    !Number.isFinite(amount) ||
+    amount < 0
+  ) {
+
+    alert("Please enter a valid shop name, date and amount.");
+
+    return;
+
+  }
+
+  expenses.push({
+
+    id: Date.now() + Math.random(),
+
+    shop: shop,
+
+    date: date,
+
+    amount: amount
+
+  });
+
+  saveExpenses();
+
   renderExpenses();
+
+  alert("Expense added successfully!");
+
+  document.getElementById("shop").value = "";
+
+  document.getElementById("date").value = "";
+
+  document.getElementById("amount").value = "";
+
+  document.getElementById("ocrText").value = "";
+
+  document.getElementById("billInput").value = "";
+
+  document.getElementById("preview").style.display = "none";
+
+  document.getElementById("status").textContent =
+    "Ready for next bill.";
+
+}
+
+
+// ===================================
+// 8. SAVE EXPENSES
+// ===================================
+
+function saveExpenses() {
+
+  try {
+
+    localStorage.setItem(
+      "tkubillExpenses",
+      JSON.stringify(expenses)
+    );
+
+  } catch (error) {
+
+    alert("Unable to save expenses in this browser.");
+
+  }
+
+}
+
+
+// ===================================
+// 9. DISPLAY EXPENSE SHEET
+// ===================================
+
+function renderExpenses() {
+
+  const rows = document.getElementById("expenseRows");
+
+  rows.innerHTML = "";
+
+  let total = 0;
+
+  expenses.forEach(expense => {
+
+    total += Number(expense.amount);
+
+    const row = document.createElement("tr");
+
+    const dateCell = document.createElement("td");
+    dateCell.textContent = expense.date;
+
+    const shopCell = document.createElement("td");
+    shopCell.textContent = expense.shop;
+
+    const amountCell = document.createElement("td");
+
+    amountCell.textContent =
+      "₹" + Number(expense.amount).toFixed(2);
+
+    const actionCell = document.createElement("td");
+
+    const deleteButton = document.createElement("button");
+
+    deleteButton.className = "red";
+
+    deleteButton.textContent = "Delete";
+
+    deleteButton.onclick = () =>
+      deleteExpense(expense.id);
+
+    actionCell.appendChild(deleteButton);
+
+    row.append(
+      dateCell,
+      shopCell,
+      amountCell,
+      actionCell
+    );
+
+    rows.appendChild(row);
+
+  });
+
+  document.getElementById("total").textContent =
+    "₹" + total.toFixed(2);
+
+  document.getElementById("count").textContent =
+    expenses.length + " bills recorded";
+
+  document.getElementById("emptyMessage").style.display =
+    expenses.length ? "none" : "block";
+
+}
+
+
+// ===================================
+// 10. DELETE EXPENSE
+// ===================================
+
+function deleteExpense(id) {
+
+  if (!confirm("Delete this expense?")) return;
+
+  expenses = expenses.filter(item => item.id !== id);
+
+  saveExpenses();
+
+  renderExpenses();
+
+}
+
+
+// ===================================
+// 11. CLEAR ALL EXPENSES
+// ===================================
+
+function clearExpenses() {
+
+  if (!confirm("Delete all expenses?")) return;
+
+  expenses = [];
+
+  saveExpenses();
+
+  renderExpenses();
+
+}
+
+
+// ===================================
+// 12. EXPORT EXPENSES TO CSV
+// ===================================
+
+function exportCSV() {
+
+  if (!expenses.length) {
+
+    alert("No expenses available.");
+
+    return;
+
+  }
+
+  function escapeCSV(value) {
+
+    return '"' +
+      String(value).replace(/"/g, '""') +
+      '"';
+
+  }
+
+  let csv = "Date,Shop Name,Amount INR\n";
+
+  expenses.forEach(item => {
+
+    csv +=
+      escapeCSV(item.date) + "," +
+      escapeCSV(item.shop) + "," +
+      Number(item.amount).toFixed(2) +
+      "\n";
+
+  });
+
+  const blob = new Blob(
+    ["\uFEFF" + csv],
+    {type: "text/csv;charset=utf-8;"}
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+
+  link.download = "TKUBill-Expense-Sheet.csv";
+
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+}
+
+
+// ===================================
+// 13. INITIALIZE
+// ===================================
+
+renderExpenses();
 
 </script>
 

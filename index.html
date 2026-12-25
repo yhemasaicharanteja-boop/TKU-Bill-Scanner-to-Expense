@@ -145,6 +145,18 @@ textarea {
   font-weight: bold;
 }
 
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.summary-box {
+  background: white;
+  border-radius: 10px;
+  padding: 15px;
+}
+
 .table-wrap {
   overflow-x: auto;
 }
@@ -175,6 +187,7 @@ th {
   padding: 12px;
   border-radius: 8px;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 footer {
@@ -183,6 +196,23 @@ footer {
   color: #64748b;
 }
 
+@media(max-width:600px) {
+  body {
+    padding: 10px;
+  }
+
+  .card {
+    padding: 15px;
+  }
+
+  header h1 {
+    font-size: 28px;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 
@@ -268,13 +298,19 @@ Upload one clear bill image at a time for better OCR results.
 
 <div class="summary">
 
-<p>Total Expenses</p>
+<div class="summary-grid">
 
-<div class="amount" id="total">
-₹0.00
+  <div class="summary-box">
+    <p>Total Expenses</p>
+    <div class="amount" id="total">₹0.00</div>
+  </div>
+
+  <div class="summary-box">
+    <p>Bills Recorded</p>
+    <div class="amount" id="count">0</div>
+  </div>
+
 </div>
-
-<p id="count">0 bills recorded</p>
 
 </div>
 
@@ -310,11 +346,11 @@ No expenses added yet.
 </p>
 
 <button class="green" onclick="exportCSV()">
-⬇ Export CSV
+  ⬇ Export CSV
 </button>
 
 <button class="red" onclick="clearExpenses()">
-🗑 Clear All
+  🗑 Clear All
 </button>
 
 </section>
@@ -326,7 +362,7 @@ No expenses added yet.
 <h2>🛠 OCR Debug Information</h2>
 
 <p class="small">
-Check which amount the program detected and the bill line used.
+Check which date and amount the program detected.
 </p>
 
 <div id="debug">
@@ -354,7 +390,9 @@ try {
     localStorage.getItem("tkubillExpenses") || "[]"
   );
 
-  if (!Array.isArray(expenses)) expenses = [];
+  if (!Array.isArray(expenses)) {
+    expenses = [];
+  }
 
 } catch (error) {
   expenses = [];
@@ -420,15 +458,11 @@ async function scanBill() {
   }
 
   const button = document.getElementById("scanButton");
-
   const status = document.getElementById("status");
-
   const progress = document.getElementById("progress");
 
   button.disabled = true;
-
   status.textContent = "Starting OCR scanner...";
-
   progress.value = 0;
 
   try {
@@ -449,9 +483,7 @@ async function scanBill() {
 
             status.textContent =
               "Reading bill: " + percent + "%";
-
           }
-
         }
       }
     );
@@ -460,18 +492,14 @@ async function scanBill() {
 
     document.getElementById("ocrText").value = text;
 
-    console.log("FULL OCR TEXT:", text);
-
     // SHOP DETECTION
 
     const shop = detectShop(text);
-
     document.getElementById("shop").value = shop;
 
     // DATE DETECTION
 
     const date = detectDate(text);
-
     document.getElementById("date").value = date;
 
     // TOTAL AMOUNT DETECTION
@@ -486,16 +514,15 @@ async function scanBill() {
     // DEBUG INFORMATION
 
     document.getElementById("debug").textContent =
-      "Detected amount: " +
+      "Detected shop: " + (shop || "Not found") +
+      "\nDetected date: " + (date || "Not found") +
+      "\nDetected amount: " +
       (resultAmount.amount === null
         ? "Not found"
         : "₹" + resultAmount.amount) +
-      "\nMatched line: " +
+      "\nMatched amount line: " +
       (resultAmount.source || "No matching total line") +
       "\n\nFULL OCR TEXT:\n" + text;
-
-    console.log("DETECTED AMOUNT:", resultAmount.amount);
-    console.log("MATCHED LINE:", resultAmount.source);
 
     if (resultAmount.amount === null) {
 
@@ -505,7 +532,7 @@ async function scanBill() {
     } else {
 
       status.textContent =
-        "✅ Bill scanned! Verify the amount before saving.";
+        "✅ Bill scanned! Verify the details before saving.";
 
     }
 
@@ -565,35 +592,121 @@ function detectShop(text) {
 
 function detectDate(text) {
 
-  const match = text.match(
-    /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/
+  const lines = text
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  // Search date-labelled lines first.
+
+  const labelledLines = lines.filter(line =>
+    /\b(invoice\s*date|bill\s*date|receipt\s*date|date)\b/i.test(line)
   );
 
-  if (!match) return "";
+  const searchLines = [
+    ...labelledLines,
+    ...lines
+  ];
 
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
+  function makeDate(day, month, year) {
 
-  const date = new Date(Date.UTC(year, month - 1, day));
+    day = Number(day);
+    month = Number(month);
+    year = Number(year);
 
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) return "";
+    if (year < 2000 || year > 2100) return "";
 
-  return (
-    year + "-" +
-    String(month).padStart(2, "0") + "-" +
-    String(day).padStart(2, "0")
-  );
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) return "";
+
+    return (
+      year + "-" +
+      String(month).padStart(2, "0") + "-" +
+      String(day).padStart(2, "0")
+    );
+
+  }
+
+  const months = [
+    "jan","feb","mar","apr","may","jun",
+    "jul","aug","sep","oct","nov","dec"
+  ];
+
+  const patterns = [
+
+    // DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+
+    {
+      regex: /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/,
+      convert: m => makeDate(m[1], m[2], m[3])
+    },
+
+    // YYYY-MM-DD
+
+    {
+      regex: /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/,
+      convert: m => makeDate(m[3], m[2], m[1])
+    },
+
+    // DD Month YYYY
+
+    {
+      regex: /\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i,
+      convert: m => {
+        const month = months.indexOf(
+          m[2].slice(0, 3).toLowerCase()
+        ) + 1;
+
+        return makeDate(m[1], month, m[3]);
+      }
+    },
+
+    // Month DD, YYYY
+
+    {
+      regex: /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(\d{4})\b/i,
+      convert: m => {
+        const month = months.indexOf(
+          m[1].slice(0, 3).toLowerCase()
+        ) + 1;
+
+        return makeDate(m[2], month, m[3]);
+      }
+    }
+
+  ];
+
+  for (const line of searchLines) {
+
+    for (const pattern of patterns) {
+
+      const match = line.match(pattern.regex);
+
+      if (match) {
+
+        const result = pattern.convert(match);
+
+        if (result) return result;
+
+      }
+
+    }
+
+  }
+
+  return "";
 
 }
 
 
 // ===================================
-// 6. IMPROVED TOTAL AMOUNT DETECTION
+// 6. DETECT TOTAL AMOUNT
 // ===================================
 
 function extractTotal(text) {
@@ -604,7 +717,6 @@ function extractTotal(text) {
     .map(line => line.trim())
     .filter(Boolean);
 
-  // These labels have priority.
   const priorityPatterns = [
     /grand\s*total/i,
     /total\s*amount\s*due/i,
@@ -613,7 +725,6 @@ function extractTotal(text) {
     /^\s*total\s*[:\-]?\s*/i
   ];
 
-  // Ignore misleading total labels.
   function isExcluded(line) {
 
     return (
@@ -626,7 +737,6 @@ function extractTotal(text) {
 
   }
 
-  // Extract numbers from one line.
   function getAmounts(line) {
 
     const currencyRegex =
@@ -642,7 +752,6 @@ function extractTotal(text) {
 
     }
 
-    // If no currency symbol, allow decimal amounts.
     const decimalMatches = [
       ...line.matchAll(/\b\d[\d,]*\.\d{1,2}\b/g)
     ];
@@ -653,7 +762,8 @@ function extractTotal(text) {
 
   }
 
-  // Search the total labels first.
+  // Search total labels first.
+
   for (const pattern of priorityPatterns) {
 
     for (let i = lines.length - 1; i >= 0; i--) {
@@ -662,7 +772,6 @@ function extractTotal(text) {
 
       if (pattern.test(lines[i])) {
 
-        // First inspect the matching line.
         const amounts = getAmounts(lines[i]);
 
         if (amounts.length) {
@@ -674,7 +783,8 @@ function extractTotal(text) {
 
         }
 
-        // If amount is on the next line, inspect it.
+        // Check the next two lines if amount is separate.
+
         for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
 
           if (isExcluded(lines[j])) break;
@@ -698,8 +808,6 @@ function extractTotal(text) {
 
   }
 
-  // No clear total found.
-  // Do not guess from unrelated item prices.
   return {
     amount: null,
     source: "No reliable total label detected"
@@ -715,11 +823,8 @@ function extractTotal(text) {
 function addExpense() {
 
   const shop = document.getElementById("shop").value.trim();
-
   const date = document.getElementById("date").value;
-
   const amountInput = document.getElementById("amount").value;
-
   const amount = Number(amountInput);
 
   if (
@@ -739,35 +844,28 @@ function addExpense() {
   expenses.push({
 
     id: Date.now() + Math.random(),
-
     shop: shop,
-
     date: date,
-
     amount: amount
 
   });
 
   saveExpenses();
-
   renderExpenses();
 
   alert("Expense added successfully!");
 
   document.getElementById("shop").value = "";
-
   document.getElementById("date").value = "";
-
   document.getElementById("amount").value = "";
-
   document.getElementById("ocrText").value = "";
-
   document.getElementById("billInput").value = "";
-
   document.getElementById("preview").style.display = "none";
 
   document.getElementById("status").textContent =
     "Ready for next bill.";
+
+  document.getElementById("progress").value = 0;
 
 }
 
@@ -808,7 +906,9 @@ function renderExpenses() {
 
   expenses.forEach(expense => {
 
-    total += Number(expense.amount);
+    const amount = Number(expense.amount);
+
+    total += amount;
 
     const row = document.createElement("tr");
 
@@ -819,16 +919,14 @@ function renderExpenses() {
     shopCell.textContent = expense.shop;
 
     const amountCell = document.createElement("td");
-
     amountCell.textContent =
-      "₹" + Number(expense.amount).toFixed(2);
+      "₹" + amount.toFixed(2);
 
     const actionCell = document.createElement("td");
 
     const deleteButton = document.createElement("button");
 
     deleteButton.className = "red";
-
     deleteButton.textContent = "Delete";
 
     deleteButton.onclick = () =>
@@ -847,11 +945,17 @@ function renderExpenses() {
 
   });
 
+  // Update total expenses.
+
   document.getElementById("total").textContent =
     "₹" + total.toFixed(2);
 
+  // Update bill count.
+
   document.getElementById("count").textContent =
-    expenses.length + " bills recorded";
+    expenses.length;
+
+  // Update empty message.
 
   document.getElementById("emptyMessage").style.display =
     expenses.length ? "none" : "block";
@@ -870,7 +974,6 @@ function deleteExpense(id) {
   expenses = expenses.filter(item => item.id !== id);
 
   saveExpenses();
-
   renderExpenses();
 
 }
@@ -887,7 +990,6 @@ function clearExpenses() {
   expenses = [];
 
   saveExpenses();
-
   renderExpenses();
 
 }
@@ -899,9 +1001,9 @@ function clearExpenses() {
 
 function exportCSV() {
 
-  if (!expenses.length) {
+  if (!expenses || expenses.length === 0) {
 
-    alert("No expenses available.");
+    alert("No expenses available. Add a bill first.");
 
     return;
 
@@ -910,26 +1012,35 @@ function exportCSV() {
   function escapeCSV(value) {
 
     return '"' +
-      String(value).replace(/"/g, '""') +
+      String(value ?? "").replace(/"/g, '""') +
       '"';
 
   }
 
-  let csv = "Date,Shop Name,Amount INR\n";
+  const headers = [
+    "Date",
+    "Shop Name",
+    "Amount (INR)"
+  ];
 
-  expenses.forEach(item => {
+  const rows = expenses.map(item => [
 
-    csv +=
-      escapeCSV(item.date) + "," +
-      escapeCSV(item.shop) + "," +
-      Number(item.amount).toFixed(2) +
-      "\n";
+    escapeCSV(item.date),
+    escapeCSV(item.shop),
+    Number(item.amount).toFixed(2)
 
-  });
+  ].join(","));
+
+  const csvContent = [
+    headers.join(","),
+    ...rows
+  ].join("\r\n");
 
   const blob = new Blob(
-    ["\uFEFF" + csv],
-    {type: "text/csv;charset=utf-8;"}
+    ["\uFEFF" + csvContent],
+    {
+      type: "text/csv;charset=utf-8;"
+    }
   );
 
   const url = URL.createObjectURL(blob);
@@ -937,12 +1048,23 @@ function exportCSV() {
   const link = document.createElement("a");
 
   link.href = url;
-
   link.download = "TKUBill-Expense-Sheet.csv";
+  link.style.display = "none";
+
+  document.body.appendChild(link);
 
   link.click();
 
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  document.body.removeChild(link);
+
+  setTimeout(() => {
+
+    URL.revokeObjectURL(url);
+
+  }, 2000);
+
+  document.getElementById("status").textContent =
+    "CSV export requested. Check your Downloads folder.";
 
 }
 
